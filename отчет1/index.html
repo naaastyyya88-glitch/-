@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>НТЦ «Бакор» - Система мониторинга</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #loginBtn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #loginBtn:hover {
+            background: white;
+            color: #2a5298;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 2px solid #e0e0e0;
+            padding: 0 20px;
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            color: #666;
+        }
+
+        .tab-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .tab-btn.active {
+            color: #2a5298;
+            border-bottom: 3px solid #2a5298;
+            background: white;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .furnaces-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .furnace-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .furnace-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .furnace-card.active {
+            border-color: #4caf50;
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+        }
+
+        .furnace-card.maintenance {
+            border-color: #ff9800;
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+        }
+
+        .furnace-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .furnace-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .furnace-temp {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #f44336;
+            margin: 10px 0;
+        }
+
+        .furnace-status {
+            font-size: 0.9rem;
+            padding: 5px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .status-active {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status-maintenance {
+            background: #ff9800;
+            color: white;
+        }
+
+        .sensors-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        #sensorData {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #2a5298;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .refresh-btn {
+            background: #2a5298;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+
+        .refresh-btn:hover {
+            background: #1e3c72;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 15% auto;
+            padding: 30px;
+            width: 300px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .close {
+            float: right;
+            font-size: 28px;
+            cursor: pointer;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .login-submit {
+            background: #2a5298;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏭 НТЦ «Бакор» - Система мониторинга производства</h1>
+            <div class="user-info">
+                <span id="userName">Гость</span>
+                <button id="loginBtn" onclick="showLogin()">Вход</button>
+            </div>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="showTab('dashboard')">📊 Мнемосхема</button>
+            <button class="tab-btn" onclick="showTab('report')">📈 Суточный отчет</button>
+            <button class="tab-btn" onclick="showTab('equipment')">🔧 Оборудование</button>
+        </nav>
+
+        <!-- Вкладка: Мнемосхема -->
+        <div id="dashboard" class="tab-content active">
+            <h2>Мнемосхема производственного цеха (г. Вологда, 54 000 м²)</h2>
+            <div class="furnaces-grid" id="furnacesGrid">
+                <!-- Динамическая загрузка печей -->
+            </div>
+            <div class="sensors-panel">
+                <h3>📡 Текущие показания выбранного оборудования</h3>
+                <div id="sensorData">Выберите оборудование для просмотра показаний</div>
+            </div>
+        </div>
+
+        <!-- Вкладка: Суточный отчет -->
+        <div id="report" class="tab-content">
+            <h2>📊 Суточный отчет по производству</h2>
+            <button onclick="loadDailyReport()" class="refresh-btn">🔄 Обновить отчет</button>
+            <div id="reportTable"></div>
+        </div>
+
+        <!-- Вкладка: Оборудование -->
+        <div id="equipment" class="tab-content">
+            <h2>🔧 Список оборудования НТЦ «Бакор»</h2>
+            <div id="equipmentList"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для входа -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeLogin()">&times;</span>
+            <h3>Авторизация в системе</h3>
+            <input type="text" id="loginUsername" placeholder="Логин" class="modal-input">
+            <input type="password" id="loginPassword" placeholder="Пароль" class="modal-input">
+            <button onclick="login()" class="login-submit">Войти</button>
+            <hr style="margin: 15px 0;">
+            <p style="font-size: 12px; color: #666;">Тестовые учетные записи:<br>
+            admin / admin123 - администратор<br>
+            technologist / tech123 - технолог<br>
+            operator / op123 - оператор</p>
+        </div>
+    </div>
+
+    <script>
+        // Данные оборудования (взяты с сайта НТЦ Бакор)
+        const equipmentData = [
+            { id: 1, name: 'Печь №5 (газовая)', type: 'Furnace', max_temp: 1700, location: 'Цех №3, линия обжига', status: 'active', current_temp: 1245, pressure: 1.2, vibration: 0.3 },
+            { id: 2, name: 'Печь №7 (электрическая)', type: 'Furnace', max_temp: 1500, location: 'Цех №3, участок спекания', status: 'active', current_temp: 890, pressure: 1.0, vibration: 0.2 },
+            { id: 3, name: 'Смеситель «Айрих»', type: 'Mixer', max_temp: null, location: 'Цех №1, смесительный участок', status: 'active', current_temp: null, pressure: null, vibration: 0.8 },
+            { id: 4, name: 'Щековая дробилка', type: 'Crusher', max_temp: null, location: 'Цех №2, дробильный участок', status: 'maintenance', current_temp: null, pressure: null, vibration: null },
+            { id: 5, name: 'Вибромельница', type: 'Mixer', max_temp: null, location: 'Цех №2, помольный участок', status: 'active', current_temp: null, pressure: null, vibration: 1.2 },
+            { id: 6, name: 'Шаровая мельница', type: 'Mixer', max_temp: null, location: 'Цех №2, помольный участок', status: 'active', current_temp: null, pressure: null, vibration: 0.9 },
+            { id: 7, name: 'Конусно-инерционная дробилка', type: 'Crusher', max_temp: null, location: 'Цех №2, дробильный участок', status: 'active', current_temp: null, pressure: null, vibration: 1.1 },
+            { id: 8, name: 'Экструдер', type: 'Extruder', max_temp: null, location: 'Цех №1, формовочный участок', status: 'active', current_temp: 180, pressure: 2.5, vibration: 0.5 }
+        ];
+
+        // История показаний для отчета
+        let sensorHistory = [];
+        
+        // Генерация случайных показаний для имитации реальных данных
+        function generateRandomData() {
+            equipmentData.forEach(equip => {
+                if (equip.type === 'Furnace' && equip.status === 'active') {
+                    equip.current_temp = Math.floor(800 + Math.random() * 400);
+                    equip.pressure = (1.0 + Math.random() * 0.5).toFixed(1);
+                }
+                if (equip.type === 'Mixer' && equip.status === 'active') {
+                    equip.vibration = (0.5 + Math.random() * 1.0).toFixed(1);
+                }
+                
+                // Сохраняем историю для отчета
+                sensorHistory.push({
+                    equipment_id: equip.id,
+                    equipment_name: equip.name,
+                    timestamp: new Date(),
+                    temperature: equip.current_temp,
+                    pressure: equip.pressure,
+                    vibration: equip.vibration
+                });
+                
+                // Оставляем только последние 100 записей
+                if (sensorHistory.length > 100) sensorHistory.shift();
+            });
+        }
+
+        let currentUser = null;
+        let selectedEquipment = 1;
+
+        // Показать вкладку
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'report') {
+                loadDailyReport();
+            } else if (tabName === 'equipment') {
+                loadEquipmentList();
+            }
+        }
+
+        // Загрузка печей для мнемосхемы
+        function loadFurnaces() {
+            const furnaces = equipmentData.filter(e => e.type === 'Furnace' || e.type === 'Mixer');
+            const grid = document.getElementById('furnacesGrid');
+            
+            grid.innerHTML = furnaces.map(furnace => `
+                <div class="furnace-card ${furnace.status}" onclick="selectEquipment(${furnace.id})">
+                    <div class="furnace-icon">${furnace.type === 'Furnace' ? '🔥' : furnace.type === 'Mixer' ? '🔄' : '⚙️'}</div>
+                    <div class="furnace-name">${furnace.name}</div>
+                    ${furnace.current_temp ? `<div class="furnace-temp">${furnace.current_temp}°C</div>` : ''}
+                    <div class="furnace-status status-${furnace.status}">${getStatusText(furnace.status)}</div>
+                    <div style="font-size: 12px; margin-top: 10px;">📍 ${furnace.location}</div>
+                </div>
+            `).join('');
+            
+            if (furnaces.length > 0) {
+                selectEquipment(furnaces[0].id);
+            }
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'active': 'В работе',
+                'maintenance': 'Обслуживание',
+                'offline': 'Остановлена'
+            };
+            return statusMap[status] || status;
+        }
+
+        // Выбор оборудования
+        function selectEquipment(id) {
+            selectedEquipment = id;
+            const equip = equipmentData.find(e => e.id === id);
+            
+            const sensorDiv = document.getElementById('sensorData');
+            if (!equip) return;
+            
+            sensorDiv.innerHTML = `
+                <p><strong>📊 ${equip.name}</strong> - ${equip.location}</p>
+                <p>🟢 Статус: ${getStatusText(equip.status)}</p>
+                ${equip.current_temp ? `<p>🌡️ Текущая температура: <strong style="color: #f44336;">${equip.current_temp}°C</strong> (макс: ${equip.max_temp}°C)</p>` : ''}
+                ${equip.pressure ? `<p>💨 Давление: <strong>${equip.pressure} атм</strong></p>` : ''}
+                ${equip.vibration ? `<p>📊 Вибрация: <strong>${equip.vibration} мм/с</strong></p>` : ''}
+                <p>🕐 Последнее обновление: ${new Date().toLocaleTimeString()}</p>
+                <hr>
+                <p style="font-size: 12px; color: #666;">ℹ️ Данные обновляются автоматически каждые 3 секунды</p>
+            `;
+        }
+
+        // Загрузка суточного отчета
+        function loadDailyReport() {
+            const todayReadings = sensorHistory.filter(s => {
+                const today = new Date().toDateString();
+                return new Date(s.timestamp).toDateString() === today;
+            });
+            
+            const reportData = equipmentData.map(equip => {
+                const readings = todayReadings.filter(r => r.equipment_id === equip.id);
+                const temps = readings.map(r => r.temperature).filter(t => t);
+                
+                return {
+                    equipment_name: equip.name,
+                    type: equip.type,
+                    readings_count: readings.length,
+                    avg_temperature: temps.length > 0 ? (temps.reduce((a,b) => a+b, 0) / temps.length).toFixed(1) : null,
+                    max_temperature: temps.length > 0 ? Math.max(...temps) : null,
+                    min_temperature: temps.length > 0 ? Math.min(...temps) : null,
+                    status: equip.status
+                };
+            });
+            
+            const reportDiv = document.getElementById('reportTable');
+            reportDiv.innerHTML = `
+                 <table>
+                    <thead>
+                        <tr>
+                            <th>Оборудование</th>
+                            <th>Тип</th>
+                            <th>Количество замеров</th>
+                            <th>Средняя температура</th>
+                            <th>Макс. температура</th>
+                            <th>Мин. температура</th>
+                            <th>Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${reportData.map(item => `
+                            <tr>
+                                <td><strong>${item.equipment_name}</strong></td>
+                                <td>${item.type === 'Furnace' ? 'Печь' : item.type === 'Mixer' ? 'Смеситель' : 'Дробилка'}</td>
+                                <td>${item.readings_count}</td>
+                                <td>${item.avg_temperature ? item.avg_temperature + '°C' : '-'}</td>
+                                <td>${item.max_temperature ? item.max_temperature + '°C' : '-'}</td>
+                                <td>${item.min_temperature ? item.min_temperature + '°C' : '-'}</td>
+                                <td><span class="status-${item.status}">${getStatusText(item.status)}</span></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                <div class="stat-card" style="margin-top: 20px;">
+                    <div class="stat-number">${equipmentData.filter(e => e.status === 'active').length}</div>
+                    <div>Единиц оборудования в работе</div>
+                </div>
+            `;
+        }
+
+        // Загрузка списка оборудования
+        function loadEquipmentList() {
+            const equipmentDiv = document.getElementById('equipmentList');
+            equipmentDiv.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Название</th>
+                            <th>Тип</th>
+                            <th>Макс. температура</th>
+                            <th>Местоположение</th>
+                            <th>Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${equipmentData.map(item => `
+                            <tr>
+                                <td>${item.id}</td>
+                                <td><strong>${item.name}</strong></td>
+                                <td>${item.type}</td>
+                                <td>${item.max_temp ? item.max_temp + '°C' : '-'}</td>
+                                <td>${item.location}</td>
+                                <td><span class="status-${item.status}">${getStatusText(item.status)}</span></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                <div style="margin-top: 20px; padding: 15px; background: #f0f0f0; border-radius: 10px;">
+                    <p><strong>📊 Статистика:</strong></p>
+                    <p>✅ Всего единиц оборудования: ${equipmentData.length}</p>
+                    <p>🟢 В работе: ${equipmentData.filter(e => e.status === 'active').length}</p>
+                    <p>🟡 На обслуживании: ${equipmentData.filter(e => e.status === 'maintenance').length}</p>
+                    <p>📍 Производственная площадь: 54 000 м² (г. Вологда)</p>
+                    <p>👥 Сотрудников: 210 (в т.ч. 80 ИТР)</p>
+                </div>
+            `;
+        }
+
+        // Авторизация
+        function showLogin() {
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        function closeLogin() {
+            document.getElementById('loginModal').style.display = 'none';
+        }
+
+        function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const users = {
+                'admin': { full_name: 'Иванов Иван', role: 'Администратор' },
+                'technologist': { full_name: 'Петров Петр', role: 'Технолог' },
+                'operator': { full_name: 'Сидоров Сидор', role: 'Оператор' }
+            };
+            
+            const validPasswords = {
+                'admin': 'admin123',
+                'technologist': 'tech123',
+                'operator': 'op123'
+            };
+            
+            if (users[username] && validPasswords[username] === password) {
+                currentUser = users[username];
+                document.getElementById('userName').innerHTML = `👤 ${currentUser.full_name} (${currentUser.role})`;
+                document.getElementById('loginBtn').innerHTML = 'Выход';
+                document.getElementById('loginBtn').onclick = logout;
+                closeLogin();
+                alert(`Добро пожаловать, ${currentUser.full_name}!`);
+            } else {
+                alert('Неверный логин или пароль');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('userName').innerHTML = 'Гость';
+            document.getElementById('loginBtn').innerHTML = 'Вход';
+            document.getElementById('loginBtn').onclick = showLogin;
+            alert('Вы вышли из системы');
+        }
+
+        // Инициализация и автообновление
+        function init() {
+            loadFurnaces();
+            loadEquipmentList();
+            loadDailyReport();
+            
+            // Генерируем начальные данные
+            for(let i = 0; i < 10; i++) {
+                generateRandomData();
+            }
+            
+            // Автообновление каждые 3 секунды
+            setInterval(() => {
+                generateRandomData();
+                if (document.getElementById('dashboard').classList.contains('active')) {
+                    loadFurnaces();
+                    if (selectedEquipment) {
+                        selectEquipment(selectedEquipment);
+                    }
+                }
+                if (document.getElementById('report').classList.contains('active')) {
+                    loadDailyReport();
+                }
+                if (document.getElementById('equipment').classList.contains('active')) {
+                    loadEquipmentList();
+                }
+            }, 3000);
+        }
+        
+        // Запуск при загрузке страницы
+        window.onload = init;
+    </script>
+</body>
+</html>
